@@ -1,8 +1,8 @@
-﻿using Ionic.Zip;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using System.IO.Compression;
 
 namespace EbookArchiver.NookFixer
 {
@@ -92,19 +92,22 @@ namespace EbookArchiver.NookFixer
 
         private static void RestoreLicense(string epubPath, string licenseText)
         {
-            using (var epub = new ZipFile(epubPath))
+            using FileStream epubStream = File.Open(epubPath, FileMode.Open, FileAccess.ReadWrite);
+            using var epub = new ZipArchive(epubStream, ZipArchiveMode.Update);
+
+            ZipArchiveEntry? rights = epub.Entries.FirstOrDefault(entry =>
+                entry.FullName.Replace('\\', '/').Equals("META-INF/rights.xml", StringComparison.OrdinalIgnoreCase));
+
+            if (rights == null)
             {
-                ZipEntry? rights = epub["META-INF\\rights.xml"];
-                if (rights == null)
-                {
-                    epub.AddEntry("META-INF\\rights.xml", licenseText);
-                    epub.Save();
-                    Console.WriteLine(" - license restored");
-                }
-                else
-                {
-                    Console.WriteLine(" - license already exists");
-                }
+                ZipArchiveEntry entry = epub.CreateEntry("META-INF/rights.xml", CompressionLevel.NoCompression);
+                using StreamWriter writer = new(entry.Open());
+                writer.Write(licenseText);
+                Console.WriteLine(" - license restored");
+            }
+            else
+            {
+                Console.WriteLine(" - license already exists");
             }
         }
 
