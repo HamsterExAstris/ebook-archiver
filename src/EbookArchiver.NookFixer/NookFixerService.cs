@@ -6,7 +6,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace EbookArchiver.NookFixer
 {
-    internal class NookFixerService : IHostedService
+    internal sealed class NookFixerService : IHostedService
     {
         private readonly IConfiguration _configuration;
         private readonly IServiceProvider _services;

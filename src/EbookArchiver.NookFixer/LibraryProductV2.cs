@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace EbookArchiver.NookFixer
 {
     [Table("LibraryProductV2")]
-    internal class LibraryProductV2
+    internal sealed class LibraryProductV2
     {
         [Column("ean")]
         [Key]

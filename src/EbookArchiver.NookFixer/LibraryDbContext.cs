@@ -2,7 +2,7 @@
 
 namespace EbookArchiver.NookFixer
 {
-    internal class LibraryDbContext : DbContext
+    internal sealed class LibraryDbContext : DbContext
     {
         public LibraryDbContext(DbContextOptions<LibraryDbContext> options) : base(options)
         {

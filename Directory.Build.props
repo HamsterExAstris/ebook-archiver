@@ -1,9 +1,10 @@
 <Project>
   <PropertyGroup>
-    <!-- "Latest" doesn't seem to work. The .NET 6 SDK only ships with level 5. -->
-    <AnalysisLevel>5-recommended</AnalysisLevel>
+    <AnalysisMode>Recommended</AnalysisMode>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Warnings not as errors: NuGet package vulnerabilities. Temporary until upgrades are complete. -->
+    <WarningsNotAsErrors>NU1901,NU1902,NU1903,NU1904</WarningsNotAsErrors>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode Condition="'$(Configuration)' == 'Release'">true</RestoreLockedMode>
   </PropertyGroup>

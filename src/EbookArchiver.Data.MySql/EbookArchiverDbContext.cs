@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using EbookArchiver.Models;
 using Microsoft.EntityFrameworkCore;
@@ -13,8 +14,8 @@ namespace EbookArchiver.Data.MySql
         private const string ErrorPrimaryKeyAlreadySet
             = "Cannot add an item that already has a primary key set - it must exist in the library!";
 
-        private const string ErrorReferenceDoesNotExist
-            = "Cannot add an {0} without its referenced {1} existing in the library!";
+        private static readonly CompositeFormat ErrorReferenceDoesNotExist
+            = CompositeFormat.Parse("Cannot add an {0} without its referenced {1} existing in the library!");
 
         public DbSet<Account> Accounts => Set<Account>();
 

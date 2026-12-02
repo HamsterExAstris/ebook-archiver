@@ -1,10 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Net.Http;
-using System.Net.Http.Headers;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Graph;
+using Microsoft.Graph.Models;
 using Microsoft.Identity.Web;
+using Microsoft.Kiota.Abstractions;
+using Microsoft.Kiota.Abstractions.Authentication;
+using Microsoft.Kiota.Abstractions.Serialization;
 
 namespace EbookArchiver.OneDrive
 {
@@ -56,13 +59,13 @@ namespace EbookArchiver.OneDrive
         }
 
         // Uses a page iterator to get all objects in a collection
-        public static async Task<List<T>> GetAllPages<T>(
+        public static async Task<List<TEntity>> GetAllPages<TEntity, TCollectionPage>(
             GraphServiceClient graphClient,
-            ICollectionPage<T> page)
+            TCollectionPage page) where TCollectionPage : IParsable, IAdditionalDataHolder, new()
         {
-            var allItems = new List<T>();
+            var allItems = new List<TEntity>();
 
-            var pageIterator = PageIterator<T>.CreatePageIterator(
+            var pageIterator = PageIterator<TEntity, TCollectionPage>.CreatePageIterator(
                 graphClient, page,
                 (item) =>
                 {
@@ -82,19 +85,19 @@ namespace EbookArchiver.OneDrive
         // in a collection and cast them to a specific type
         // Will exclude any objects that cannot be case to the
         // requested type
-        public static async Task<List<T>> GetAllPagesAsType<T>(
+        public static async Task<List<TEntity>> GetAllPagesAsType<TEntity, TCollectionPage>(
             GraphServiceClient graphClient,
-            ICollectionPage<DirectoryObject> page) where T : class
+            TCollectionPage page) where TEntity : class where TCollectionPage : IParsable, IAdditionalDataHolder, new()
         {
-            var allItems = new List<T>();
+            var allItems = new List<TEntity>();
 
-            var pageIterator = PageIterator<DirectoryObject>.CreatePageIterator(
+            var pageIterator = PageIterator<DirectoryObject, TCollectionPage>.CreatePageIterator(
                 graphClient, page,
                 (item) =>
                 {
                     // This code executes for each item in the
                     // collection
-                    if (item is T t)
+                    if (item is TEntity t)
                     {
                         // Only add if the item is the requested type
                         allItems.Add(t);
@@ -114,19 +117,19 @@ namespace EbookArchiver.OneDrive
                 new CustomAuthenticationProvider(acquireAccessToken)
             );
 
-        private class CustomAuthenticationProvider : IAuthenticationProvider
+        private sealed class CustomAuthenticationProvider : IAuthenticationProvider
         {
             private readonly Func<Task<string>> _acquireAccessToken;
             public CustomAuthenticationProvider(Func<Task<string>> acquireAccessToken) => _acquireAccessToken = acquireAccessToken;
 
-            public async Task AuthenticateRequestAsync(HttpRequestMessage requestMessage)
+            public async Task AuthenticateRequestAsync(RequestInformation request,
+                Dictionary<string, object>? additionalAuthenticationContext = null,
+                CancellationToken cancellationToken = default)
             {
                 string? accessToken = await _acquireAccessToken.Invoke();
 
                 // Add the token in the Authorization header
-                requestMessage.Headers.Authorization = new AuthenticationHeaderValue(
-                    "Bearer", accessToken
-                );
+                request.Headers.Add("Authorization", [$"Bearer {accessToken}"]);
             }
         }
     }

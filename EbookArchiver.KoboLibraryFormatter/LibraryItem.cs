@@ -1,6 +1,6 @@
 ﻿namespace EbookArchiver.KoboLibraryFormatter
 {
-    internal class LibraryItem
+    internal sealed class LibraryItem
     {
         public string? Title { get; set; }
         public string? Author { get; set; }

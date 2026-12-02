@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace EbookArchiver.NookFixer
 {
     [Table("download_doc")]
-    internal class DownloadDocument
+    internal sealed class DownloadDocument
     {
         [Column("ean")]
         [Key]

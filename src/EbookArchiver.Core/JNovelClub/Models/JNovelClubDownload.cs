@@ -1,6 +1,6 @@
 ﻿namespace EbookArchiver.JNovelClub.Models
 {
-    internal class JNovelClubDownload
+    internal sealed class JNovelClubDownload
     {
         //[JsonPropertyName("link")]
         public string? Link { get; set; }

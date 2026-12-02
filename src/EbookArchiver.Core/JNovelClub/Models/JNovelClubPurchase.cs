@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace EbookArchiver.JNovelClub.Models
 {
-    internal class JNovelClubPurchase
+    internal sealed class JNovelClubPurchase
     {
         //[JsonPropertyName("legacyId")]
         public string? LegacyId { get; set; }

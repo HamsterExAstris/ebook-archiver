@@ -1,6 +1,6 @@
 ﻿namespace EbookArchiver.KindleLibraryGatherer
 {
-    internal class LibraryItem
+    internal sealed class LibraryItem
     {
         public string ASIN { get; set; } = null!;
 

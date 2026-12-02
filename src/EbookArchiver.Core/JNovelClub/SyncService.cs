@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -23,7 +24,9 @@ namespace EbookArchiver.JNovelClub
         {
             _bookService = bookService;
             _httpClient = httpClient;
-            _httpClient.BaseAddress = new Uri(configuration["JNovelClub:ApiBaseAddress"]);
+            var baseAddress = configuration["JNovelClub:ApiBaseAddress"]
+                ?? throw new ArgumentException("Missing J-Novel Club API base address", nameof(configuration));
+            _httpClient.BaseAddress = new Uri(baseAddress);
 
             // Set up the access token.
             string? tokenSetting = configuration["JNovelClub:AccessToken"];
@@ -33,7 +36,7 @@ namespace EbookArchiver.JNovelClub
             // https://discord.com/channels/320950114355118090/320950114355118090/838822424253825044
             // decodeURIComponent(document.cookie.split("; ").find(row => row.startsWith('access_token=')).split('=')[1]).substring(2).split(".")[0]
             string? token = configuration.GetValue("JNovelClub:AccessTokenSplit", true)
-                ? decodedToken.Substring(2).Split('.')[0] // Based on code in discor
+                ? decodedToken?.Substring(2).Split('.')[0] // Based on code in discor
                 : decodedToken;
             _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
@@ -110,7 +113,7 @@ namespace EbookArchiver.JNovelClub
                 if (book.SeriesIndex == null)
                 {
                     book.SeriesIndex = jncPurchase.Volume.Number.HasValue
-                        ? jncPurchase.Volume.Number.ToString()
+                        ? jncPurchase.Volume.Number.Value.ToString(CultureInfo.InvariantCulture)
                         : null;
                 }
                 await _bookService.UpdateBookPathAsync(book);

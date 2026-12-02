@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Runtime.Serialization;
 
 namespace EbookArchiver
 {
@@ -14,10 +13,6 @@ namespace EbookArchiver
         }
 
         public EbookArchiverException(string? message, Exception? innerException) : base(message, innerException)
-        {
-        }
-
-        protected EbookArchiverException(SerializationInfo info, StreamingContext context) : base(info, context)
         {
         }
     }

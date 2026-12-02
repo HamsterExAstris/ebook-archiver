@@ -1,6 +1,6 @@
 ﻿namespace EbookArchiver.KindleLibraryGatherer
 {
-    internal class LibraryResult
+    internal sealed class LibraryResult
     {
         public LibraryItem[] ItemsList { get; set; } = Array.Empty<LibraryItem>();
 

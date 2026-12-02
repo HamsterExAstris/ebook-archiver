@@ -5,6 +5,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using EbookArchiver.Models;
 using Microsoft.Graph;
+using Microsoft.Graph.Drives.Item.Items.Item.CreateUploadSession;
+using Microsoft.Graph.Models;
 
 namespace EbookArchiver.OneDrive
 {
@@ -14,41 +16,46 @@ namespace EbookArchiver.OneDrive
 
         public BookService(IGraphServiceClientFactory graphServiceClientFactory) => _graphClient = graphServiceClientFactory.GetGraphClientForScopes(GraphConstants.FilesReadWriteAppFolder);
 
-        public async Task InitiializeAccessAsync() => await _graphClient.Me
-            .Drive
-            .Special
-            .AppRoot
-            .Request()
+        private async Task<Microsoft.Graph.Drives.Item.Items.Item.DriveItemItemRequestBuilder> GetAppRootAsync()
+        {
+            Drive drive = await _graphClient.Me.Drive.GetAsync()
+                ?? throw new InvalidOperationException("User's OneDrive not found.");
+            return GetAppRoot(drive);
+        }
+
+        private Microsoft.Graph.Drives.Item.Items.Item.DriveItemItemRequestBuilder GetAppRoot(Drive drive)
+        {
+            return _graphClient.Drives[drive.Id].Items["approot"];
+        }
+
+        public async Task InitiializeAccessAsync() => await (await GetAppRootAsync())
             .GetAsync();
 
         public async Task<IDictionary<string, string>> GetJNovelClubEbooksAsync()
         {
-            IDriveItemChildrenCollectionPage? rootItems = await _graphClient.Me
-                .Drive
-                .Special
-                .AppRoot
+            Drive drive = await _graphClient.Me.Drive.GetAsync()
+                ?? throw new InvalidOperationException("User's OneDrive not found.");
+            DriveItemCollectionResponse? rootItems = await GetAppRoot(drive)
                 .Children
-                .Request()
                 .GetAsync();
-            DriveItem? uploads = rootItems.FirstOrDefault(i => i.Name.Equals("upload", StringComparison.OrdinalIgnoreCase));
+            DriveItem? uploads = rootItems?.Value?.FirstOrDefault(i => "upload".Equals(i.Name, StringComparison.OrdinalIgnoreCase));
             if (uploads != null)
             {
-                IDriveItemChildrenCollectionPage? uploadItems = await _graphClient.Me
-                    .Drive
+                var uploadItems = await _graphClient
+                    .Drives[drive.Id]
                     .Items[uploads.Id]
                     .Children
-                    .Request()
                     .GetAsync();
-                DriveItem? jnc = uploadItems.FirstOrDefault(i => i.Name.Equals("J-Novel Club", StringComparison.OrdinalIgnoreCase));
+                var jnc = uploadItems?.Value?.FirstOrDefault(i => "J-Novel Club".Equals(i.Name, StringComparison.OrdinalIgnoreCase));
                 if (jnc != null)
                 {
-                    IDriveItemChildrenCollectionPage? jncItems = await _graphClient.Me
-                        .Drive
+                    var jncItems = await _graphClient
+                        .Drives[drive.Id]
                         .Items[jnc.Id]
                         .Children
-                        .Request()
                         .GetAsync();
-                    return jncItems.ToDictionary(k => k.Name, v => v.Id, StringComparer.OrdinalIgnoreCase);
+                    return jncItems?.Value?.ToDictionary(k => k.Name ?? string.Empty, v => v.Id ?? string.Empty, StringComparer.OrdinalIgnoreCase)
+                        ?? new Dictionary<string, string>();
                 }
             }
             return new Dictionary<string, string>();
@@ -79,39 +86,36 @@ namespace EbookArchiver.OneDrive
         {
             string? folderName = ReplaceFileSystemUnlikedCharacters(author.DisplayName);
 
+            Drive drive = await _graphClient.Me.Drive.GetAsync()
+                ?? throw new InvalidOperationException("User's OneDrive not found.");
+
             // Create or rename the folder for the author.
             if (author.FolderId == null)
             {
-                DriveItem? uploadSession = await _graphClient.Me
-                    .Drive
-                    .Special
-                    .AppRoot
+                DriveItem? uploadSession = await GetAppRoot(drive)
                     .Children
-                    .Request()
-                    .AddAsync(new DriveItem
+                    .PostAsync(new DriveItem
                     {
                         Name = folderName,
                         Folder = new Folder()
                     });
 
-                author.FolderId = uploadSession.Id;
+                author.FolderId = uploadSession?.Id;
             }
             else
             {
                 // See if we need to rename it.
-                DriveItem? item = await _graphClient.Me
-                    .Drive
+                DriveItem? item = await _graphClient
+                    .Drives[drive.Id]
                     .Items[author.FolderId]
-                    .Request()
                     .GetAsync();
-                if (item.Name != folderName)
+                if (item != null && item.Name != folderName)
                 {
                     item.Name = folderName;
-                    await _graphClient.Me
-                        .Drive
+                    await _graphClient
+                        .Drives[drive.Id]
                         .Items[item.Id]
-                        .Request()
-                        .UpdateAsync(item);
+                        .PatchAsync(item);
                 }
             }
         }
@@ -127,23 +131,25 @@ namespace EbookArchiver.OneDrive
 
             string? folderName = ReplaceFileSystemUnlikedCharacters(book.FolderName);
 
+            Drive drive = await _graphClient.Me.Drive.GetAsync()
+                ?? throw new InvalidOperationException("User's OneDrive not found.");
+
             // Create or update the folder for the book.
             if (book.FolderId == null)
             {
                 if (createFolder)
                 {
-                    DriveItem? uploadSession = await _graphClient.Me
-                        .Drive
+                    DriveItem? uploadSession = await _graphClient
+                        .Drives[drive.Id]
                         .Items[book.Author.FolderId]
                         .Children
-                        .Request()
-                        .AddAsync(new DriveItem
+                        .PostAsync(new DriveItem
                         {
                             Name = folderName,
                             Folder = new Folder()
                         });
 
-                    book.FolderId = uploadSession.Id;
+                    book.FolderId = uploadSession?.Id;
                 }
             }
             else
@@ -152,20 +158,19 @@ namespace EbookArchiver.OneDrive
                 var item = new DriveItem
                 {
                     Id = book.FolderId,
-                    ODataType = null
+                    OdataType = null
                 };
-                DriveItem? existingItem = await _graphClient.Me
-                    .Drive
+                DriveItem? existingItem = await _graphClient
+                    .Drives[drive.Id]
                     .Items[book.FolderId]
-                    .Request()
                     .GetAsync();
                 bool anyChanges = false;
-                if (existingItem.Name != folderName)
+                if (existingItem?.Name != folderName)
                 {
                     item.Name = folderName;
                     anyChanges = true;
                 }
-                if (existingItem.ParentReference.Id != book.Author.FolderId)
+                if (existingItem?.ParentReference?.Id != book.Author.FolderId)
                 {
                     item.ParentReference = new ItemReference
                     {
@@ -175,11 +180,10 @@ namespace EbookArchiver.OneDrive
                 }
                 if (anyChanges)
                 {
-                    await _graphClient.Me
-                        .Drive
+                    await _graphClient
+                        .Drives[drive.Id]
                         .Items[item.Id]
-                        .Request()
-                        .UpdateAsync(item);
+                        .PatchAsync(item);
                 }
             }
         }
@@ -210,24 +214,24 @@ namespace EbookArchiver.OneDrive
             }
         }
 
-        private async Task<(string, string)> MoveFileAsync(string? folderId, string source, string? oldItemId)
+        private async Task<(string?, string?)> MoveFileAsync(string? folderId, string source, string? oldItemId)
         {
+            Drive drive = await _graphClient.Me.Drive.GetAsync()
+                ?? throw new InvalidOperationException("User's OneDrive not found.");
+
             // Remove existing file if name doesn't match.
             if (oldItemId != null)
             {
-                DriveItem? sourceItem = await _graphClient.Me.Drive
+                DriveItem? sourceItem = await _graphClient.Drives[drive.Id]
                     .Items[source]
-                    .Request()
                     .GetAsync();
-                DriveItem? existingItem = await _graphClient.Me.Drive
+                DriveItem? existingItem = await _graphClient.Drives[drive.Id]
                     .Items[oldItemId]
-                    .Request()
                     .GetAsync();
-                if (existingItem != null && sourceItem.Name != existingItem.Name)
+                if (existingItem != null && sourceItem?.Name != existingItem.Name)
                 {
-                    await _graphClient.Me.Drive
+                    await _graphClient.Drives[drive.Id]
                         .Items[oldItemId]
-                        .Request()
                         .DeleteAsync();
                 }
             }
@@ -241,23 +245,24 @@ namespace EbookArchiver.OneDrive
                 }
             };
 
-            DriveItem? response = await _graphClient.Me.Drive
+            DriveItem? response = await _graphClient.Drives[drive.Id]
                 .Items[source]
-                .Request()
-                .UpdateAsync(moveItem);
+                .PatchAsync(moveItem);
 
             return (response != null)
                 ? (response.Id, response.Name)
                 : throw new EbookArchiverException("Error moving file");
         }
 
-        private async Task<string> PutFileAsync(string? folderId, string? fileName, Stream fileContents)
+        private async Task<string?> PutFileAsync(string? folderId, string? fileName, Stream fileContents)
         {
+            Drive drive = await _graphClient.Me.Drive.GetAsync()
+                ?? throw new InvalidOperationException("User's OneDrive not found.");
+
             // Use properties to specify the conflict behavior
             // in this case, replace
-            var uploadProps = new DriveItemUploadableProperties
+            var body = new CreateUploadSessionPostRequestBody
             {
-                ODataType = null,
                 AdditionalData = new Dictionary<string, object>
                 {
                     { "@microsoft.graph.conflictBehavior", "replace" }
@@ -265,13 +270,12 @@ namespace EbookArchiver.OneDrive
             };
 
             // POST /me/drive/items/folderId:/fileName:/createUploadSession
-            UploadSession? uploadSession = await _graphClient.Me
-                .Drive
+            UploadSession? uploadSession = await _graphClient
+                .Drives[drive.Id]
                 .Items[folderId]
                 .ItemWithPath(fileName)
-                .CreateUploadSession(uploadProps)
-                .Request()
-                .PostAsync();
+                .CreateUploadSession
+                .PostAsync(body);
 
             // Max slice size must be a multiple of 320 KiB
             // This amount of bytes will be uploaded each iteration
@@ -318,11 +322,16 @@ namespace EbookArchiver.OneDrive
             return input;
         }
 
-        public Task<Stream> DownloadEbookAsync(string fileId) => _graphClient.Me
-            .Drive
-            .Items[fileId]
-            .Content
-            .Request()
-            .GetAsync();
+        public async Task<Stream> DownloadEbookAsync(string fileId)
+        {
+            Drive drive = await _graphClient.Me.Drive.GetAsync()
+                ?? throw new InvalidOperationException("User's OneDrive not found.");
+            return await _graphClient
+                .Drives[drive.Id]
+                .Items[fileId]
+                .Content
+                .GetAsync()
+                ?? throw new ArgumentException("File not found in OneDrive", nameof(fileId));
+        }
     }
 }

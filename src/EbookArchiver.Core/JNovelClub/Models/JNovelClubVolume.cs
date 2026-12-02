@@ -2,7 +2,7 @@
 
 namespace EbookArchiver.JNovelClub.Models
 {
-    internal class JNovelClubVolume
+    internal sealed class JNovelClubVolume
     {
         //[JsonPropertyName("legacyId")]
         public string? LegacyId { get; set; }

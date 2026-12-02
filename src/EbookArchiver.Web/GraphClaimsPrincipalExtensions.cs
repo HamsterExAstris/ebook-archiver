@@ -1,7 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Security.Claims;
-using Microsoft.Graph;
+using Microsoft.Graph.Models;
 using Microsoft.Identity.Web;
 
 namespace EbookArchiver
@@ -20,17 +20,17 @@ namespace EbookArchiver
     // the claims principal
     public static class GraphClaimsPrincipalExtensions
     {
-        public static string GetUserGraphDisplayName(this ClaimsPrincipal claimsPrincipal) => claimsPrincipal.FindFirstValue(GraphClaimTypes.DisplayName);
+        public static string? GetUserGraphDisplayName(this ClaimsPrincipal claimsPrincipal) => claimsPrincipal.FindFirstValue(GraphClaimTypes.DisplayName);
 
-        public static string GetUserGraphEmail(this ClaimsPrincipal claimsPrincipal) => claimsPrincipal.FindFirstValue(GraphClaimTypes.Email);
+        public static string? GetUserGraphEmail(this ClaimsPrincipal claimsPrincipal) => claimsPrincipal.FindFirstValue(GraphClaimTypes.Email);
 
-        public static string GetUserGraphPhoto(this ClaimsPrincipal claimsPrincipal) => claimsPrincipal.FindFirstValue(GraphClaimTypes.Photo);
+        public static string? GetUserGraphPhoto(this ClaimsPrincipal claimsPrincipal) => claimsPrincipal.FindFirstValue(GraphClaimTypes.Photo);
 
-        public static string GetUserGraphTimeZone(this ClaimsPrincipal claimsPrincipal) => claimsPrincipal.FindFirstValue(GraphClaimTypes.TimeZone);
+        public static string? GetUserGraphTimeZone(this ClaimsPrincipal claimsPrincipal) => claimsPrincipal.FindFirstValue(GraphClaimTypes.TimeZone);
 
-        public static string GetUserGraphTimeFormat(this ClaimsPrincipal claimsPrincipal) => claimsPrincipal.FindFirstValue(GraphClaimTypes.TimeFormat);
+        public static string? GetUserGraphTimeFormat(this ClaimsPrincipal claimsPrincipal) => claimsPrincipal.FindFirstValue(GraphClaimTypes.TimeFormat);
 
-        public static string GetUserGraphDateFormat(this ClaimsPrincipal claimsPrincipal) => claimsPrincipal.FindFirstValue(GraphClaimTypes.DateFormat);
+        public static string? GetUserGraphDateFormat(this ClaimsPrincipal claimsPrincipal) => claimsPrincipal.FindFirstValue(GraphClaimTypes.DateFormat);
 
         public static bool IsPersonalAccount(this ClaimsPrincipal claimsPrincipal) =>
             // GetDomainHint returns "consumers" for personal Microsoft accounts
@@ -41,20 +41,20 @@ namespace EbookArchiver
             if (claimsPrincipal.Identity is ClaimsIdentity identity)
             {
                 identity.AddClaim(
-                    new Claim(GraphClaimTypes.DisplayName, user.DisplayName));
+                    new Claim(GraphClaimTypes.DisplayName, user.DisplayName ?? string.Empty));
                 identity.AddClaim(
                     new Claim(GraphClaimTypes.Email,
                         // Non-personal accounts store email in the Mail property
                         // They can have a user principal name but no email address
                         // Only personal accounts should assume UPN = email
-                        claimsPrincipal.IsPersonalAccount() ? user.UserPrincipalName : user.Mail));
+                        (claimsPrincipal.IsPersonalAccount() ? user.UserPrincipalName : user.Mail) ?? string.Empty));
                 identity.AddClaim(
                     new Claim(GraphClaimTypes.TimeZone,
-                        user.MailboxSettings.TimeZone ?? "UTC"));
+                        user.MailboxSettings?.TimeZone ?? "UTC"));
                 identity.AddClaim(
-                    new Claim(GraphClaimTypes.TimeFormat, user.MailboxSettings.TimeFormat ?? "h:mm tt"));
+                    new Claim(GraphClaimTypes.TimeFormat, user.MailboxSettings?.TimeFormat ?? "h:mm tt"));
                 identity.AddClaim(
-                    new Claim(GraphClaimTypes.DateFormat, user.MailboxSettings.DateFormat ?? "M/d/yyyy"));
+                    new Claim(GraphClaimTypes.DateFormat, user.MailboxSettings?.DateFormat ?? "M/d/yyyy"));
             }
         }
 

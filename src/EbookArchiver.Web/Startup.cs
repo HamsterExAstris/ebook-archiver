@@ -55,7 +55,7 @@ namespace EbookArchiver.Web
 
             string? connection = Configuration.GetConnectionString("localdb");
             string? port = Configuration.GetValue<string>("WEBSITE_MYSQL_PORT");
-            if (port != null)
+            if (port != null && connection != null)
             {
                 // Azure App Services do not create a valid connection string. We need to tweak it
                 // and move the port # into a separate key-value pair.

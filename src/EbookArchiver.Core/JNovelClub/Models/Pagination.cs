@@ -1,6 +1,6 @@
 ﻿namespace EbookArchiver.JNovelClub.Models
 {
-    internal class Pagination
+    internal sealed class Pagination
     {
         //[JsonPropertyName("limit")]
         public int Limit { get; set; }

@@ -1,6 +1,6 @@
 ﻿namespace EbookArchiver.JNovelClub.Models
 {
-    internal class JNovelClubCover
+    internal sealed class JNovelClubCover
     {
         //[JsonPropertyName("originalUrl")]
         public string? OriginalUrl { get; set; }

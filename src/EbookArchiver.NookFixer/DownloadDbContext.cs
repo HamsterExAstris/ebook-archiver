@@ -2,7 +2,7 @@
 
 namespace EbookArchiver.NookFixer
 {
-    internal class DownloadDbContext : DbContext
+    internal sealed class DownloadDbContext : DbContext
     {
         public DownloadDbContext(DbContextOptions<DownloadDbContext> options) : base(options)
         {
