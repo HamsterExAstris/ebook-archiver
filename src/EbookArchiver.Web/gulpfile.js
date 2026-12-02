@@ -6,7 +6,7 @@ const gulp = require("gulp"),
     cssmin = require("gulp-clean-css"),
     uglify = require("gulp-uglify"),
     merge = require("merge-stream"),
-    del = require("del"),
+    { deleteAsync } = require("del"),
     bundleconfig = require("./bundleconfig.json");
 
 const regex = {
@@ -63,7 +63,7 @@ gulp.task("clean", function () {
         return bundle.outputFileName;
     });
 
-    return del(files);
+    return deleteAsync(files);
 });
 
 gulp.task("watch", function () {
