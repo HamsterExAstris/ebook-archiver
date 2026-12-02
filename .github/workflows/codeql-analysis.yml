@@ -69,20 +69,8 @@ jobs:
     #   make release
 
     - name: Set up .NET Core
-      uses: actions/setup-dotnet@v6.1.0
-      with:
-        dotnet-version: '6.0.x'
-        include-prerelease: true
+      uses: actions/setup-dotnet@v7
       if: ${{ matrix.language == 'csharp' }}
-
-    - name: Ensure Telerik NuGet source
-      run: |
-        dotnet nuget remove source Telerik
-        dotnet nuget add source 'https://nuget.telerik.com/v3/index.json' \
-          -n Telerik \
-          -u ${{ secrets.REGISTRY_USER }} \
-          -p ${{ secrets.REGISTRY_TOKEN }} \
-          --store-password-in-clear-text
 
     - run: dotnet clean
       if: ${{ matrix.language == 'csharp' }}
