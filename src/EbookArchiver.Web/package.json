@@ -5,7 +5,7 @@
   "devDependencies": {
     "@babel/core": "8.1.4",
     "@babel/preset-env": "^8.1.4",
-    "@progress/kendo-theme-bootstrap": "7.2.1",
+    "@progress/kendo-theme-bootstrap": "14.10.1",
     "del": "^7.1.0",
     "gulp": "^5.0.1",
     "gulp-babel": "^8.1.0",
