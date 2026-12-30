@@ -3,7 +3,7 @@
   "name": "ebook-archiver",
   "private": true,
   "devDependencies": {
-    "@babel/core": "8.1.4",
+    "@babel/core": "8.1.5",
     "@babel/preset-env": "^8.1.4",
     "@progress/kendo-theme-bootstrap": "14.10.1",
     "del": "^9.0.1",
