@@ -4,7 +4,7 @@
   "private": true,
   "devDependencies": {
     "@babel/core": "8.1.9",
-    "@babel/preset-env": "^8.1.4",
+    "@babel/preset-env": "^8.1.5",
     "@progress/kendo-theme-bootstrap": "14.12.0",
     "del": "^9.0.1",
     "gulp": "^5.0.1",
